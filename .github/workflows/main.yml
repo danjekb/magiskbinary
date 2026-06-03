@@ -1,36 +1,32 @@
-# .github/workflows/extract-magiskboot.yml
-name: Extract magiskboot from Magisk v24.3 APK
+name: Wyodrębnij magiskboot z Magisk 30.7
 
 on:
-  workflow_dispatch:  # Uruchomienie ręczne z zakładki Actions
+  workflow_dispatch:
 
 jobs:
   extract:
     runs-on: ubuntu-latest
     steps:
-      # 1. Pobranie APK z oficjalnego wydania Magisk v24.3
-      - name: Download Magisk v24.3 APK
+      - name: Pobierz APK
         run: |
-          curl -L -o Magisk-v24.3.apk \
-            https://github.com/topjohnwu/Magisk/releases/download/v24.3/Magisk-v24.3.apk
-      # 2. Wyodrębnienie plików dla obu architektur
-      - name: Extract magiskboot binaries
+          curl -L -o Magisk-v30.7.apk \
+            https://github.com/topjohnwu/Magisk/releases/download/v30.7/Magisk-v30.7.apk
+
+      - name: Wyodrębnij
         run: |
-          unzip Magisk-v24.3.apk "lib/arm64-v8a/libmagiskboot.so" -d .
-          unzip Magisk-v24.3.apk "lib/x86_64/libmagiskboot.so" -d .
-          # Zmiana nazw na czytelniejsze
-          cp lib/arm64-v8a/libmagiskboot.so magiskboot-arm64-v8a
-          cp lib/x86_64/libmagiskboot.so magiskboot-x86_64
+          for libdir in $(unzip -l Magisk-v30.7.apk | grep 'lib/.*/libmagiskboot.so' | awk '{print $4}' | cut -d/ -f2 | sort -u); do
+            unzip -j Magisk-v30.7.apk "lib/$libdir/libmagiskboot.so" -d .
+            mv libmagiskboot.so "magiskboot-$libdir"
+          done
           chmod +x magiskboot-*
-      # 3. Publikacja plików w nowym wydaniu
-      - name: Create Release and Upload Assets
+
+      - name: Utwórz wydanie
         uses: softprops/action-gh-release@v2
         with:
-          name: "Magiskboot v24.3 for arm64-v8a and x86_64"
-          tag_name: "magiskboot-24.3"
-          files: |
-            magiskboot-arm64-v8a
-            magiskboot-x86_64
+          name: "Magiskboot 30.7"
+          tag_name: "magiskboot-30.7"
+          files: magiskboot-*
           generate_release_notes: true
+          fail_on_unmatched_files: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
