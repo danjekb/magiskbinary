@@ -21,27 +21,33 @@ jobs:
 
       - name: Build magiskboot for x86_64
         run: |
-          cd /tmp/magisk/native
-          make static MAGISKBOOT=1
-          cp out/magiskboot /tmp/magiskboot-x86_64
+          cd /tmp/magisk
+          mkdir -p build-x86_64
+          cd build-x86_64
+          cmake -DCMAKE_BUILD_TYPE=Release -DMAGISKBOOT=ON ../native
+          make magiskboot
+          cp magiskboot /tmp/magiskboot-x86_64
           file /tmp/magiskboot-x86_64
 
       - name: Build magiskboot for arm64-v8a
         run: |
-          cd /tmp/magisk/native
-          make clean
-          export CROSS_COMPILE=aarch64-linux-gnu-
-          export CC=${CROSS_COMPILE}gcc
-          export CXX=${CROSS_COMPILE}g++
-          make static MAGISKBOOT=1
-          cp out/magiskboot /tmp/magiskboot-arm64-v8a
+          cd /tmp/magisk
+          mkdir -p build-arm64
+          cd build-arm64
+          cmake -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
+                -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ \
+                -DMAGISKBOOT=ON \
+                ../native
+          make magiskboot
+          cp magiskboot /tmp/magiskboot-arm64-v8a
           file /tmp/magiskboot-arm64-v8a
 
       - name: Create GitHub Release
         id: create_release
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: magiskboot-v1
+          tag_name: magiskboot-v2
           name: "Magiskboot binaries for arm64-v8a and x86_64"
           draft: false
           prerelease: false
