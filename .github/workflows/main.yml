@@ -1,58 +1,36 @@
-name: Build magiskboot for arm64-v8a and x86_64
+# .github/workflows/extract-magiskboot.yml
+name: Extract magiskboot from Magisk v24.3 APK
 
 on:
-  workflow_dispatch:
+  workflow_dispatch:  # Uruchomienie ręczne z zakładki Actions
 
 jobs:
-  build:
-    runs-on: ubuntu-24.04
-
+  extract:
+    runs-on: ubuntu-latest
     steps:
-      - name: Install dependencies
+      # 1. Pobranie APK z oficjalnego wydania Magisk v24.3
+      - name: Download Magisk v24.3 APK
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential git cmake ninja-build \
-            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
-
-      - name: Checkout Magisk source
+          curl -L -o Magisk-v24.3.apk \
+            https://github.com/topjohnwu/Magisk/releases/download/v24.3/Magisk-v24.3.apk
+      # 2. Wyodrębnienie plików dla obu architektur
+      - name: Extract magiskboot binaries
         run: |
-          git clone --depth 1 --recursive https://github.com/topjohnwu/Magisk.git /tmp/magisk
-
-      - name: Build magiskboot for x86_64
-        run: |
-          cd /tmp/magisk
-          mkdir -p build-x86_64
-          cd build-x86_64
-          cmake -DCMAKE_BUILD_TYPE=Release -DMAGISKBOOT=ON ../native
-          make magiskboot
-          cp magiskboot /tmp/magiskboot-x86_64
-          file /tmp/magiskboot-x86_64
-
-      - name: Build magiskboot for arm64-v8a
-        run: |
-          cd /tmp/magisk
-          mkdir -p build-arm64
-          cd build-arm64
-          cmake -DCMAKE_BUILD_TYPE=Release \
-                -DCMAKE_C_COMPILER=aarch64-linux-gnu-gcc \
-                -DCMAKE_CXX_COMPILER=aarch64-linux-gnu-g++ \
-                -DMAGISKBOOT=ON \
-                ../native
-          make magiskboot
-          cp magiskboot /tmp/magiskboot-arm64-v8a
-          file /tmp/magiskboot-arm64-v8a
-
-      - name: Create GitHub Release
-        id: create_release
-        uses: softprops/action-gh-release@v1
+          unzip Magisk-v24.3.apk "lib/arm64-v8a/libmagiskboot.so" -d .
+          unzip Magisk-v24.3.apk "lib/x86_64/libmagiskboot.so" -d .
+          # Zmiana nazw na czytelniejsze
+          cp lib/arm64-v8a/libmagiskboot.so magiskboot-arm64-v8a
+          cp lib/x86_64/libmagiskboot.so magiskboot-x86_64
+          chmod +x magiskboot-*
+      # 3. Publikacja plików w nowym wydaniu
+      - name: Create Release and Upload Assets
+        uses: softprops/action-gh-release@v2
         with:
-          tag_name: magiskboot-v2
-          name: "Magiskboot binaries for arm64-v8a and x86_64"
-          draft: false
-          prerelease: false
+          name: "Magiskboot v24.3 for arm64-v8a and x86_64"
+          tag_name: "magiskboot-24.3"
           files: |
-            /tmp/magiskboot-x86_64
-            /tmp/magiskboot-arm64-v8a
+            magiskboot-arm64-v8a
+            magiskboot-x86_64
+          generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
